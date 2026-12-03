@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Control de uniforme</title>
+<style>
+:root{--bg:#f6f4fb;--card:#fff;--tx:#1d1530;--mu:#6b6480;--pr:#5b2ea6;--pr2:#ede5fb;--ok:#1f9d55;--wa:#c98300;--bd:#d63041;--ln:#e4def2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#150e24;--card:#21173a;--tx:#f1ecfb;--mu:#a79fc0;--pr:#a98bf0;--pr2:#33245a;--ok:#4cc58a;--wa:#f0b429;--bd:#ff6b7a;--ln:#37295c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#150e24;--card:#21173a;--tx:#f1ecfb;--mu:#a79fc0;--pr:#a98bf0;--pr2:#33245a;--ok:#4cc58a;--wa:#f0b429;--bd:#ff6b7a;--ln:#37295c;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:96px}
+header{padding:16px 16px 8px}h1{margin:0;font-size:22px}header p{margin:2px 0 0;color:var(--mu);font-size:13px}
+main{padding:8px 16px;max-width:720px;margin:auto}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:24px}.stat span{font-size:12px;color:var(--mu)}
+h2{font-size:16px;margin:14px 0 8px}.card h2{margin-top:0}
+input,select,textarea,button{font:inherit;color:var(--tx)}
+input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--ln);background:var(--card);margin-bottom:8px}
+textarea{min-height:100px}
+button{border:0;border-radius:10px;padding:10px 14px;background:var(--pr);color:#fff;cursor:pointer;font-weight:600}
+button.sec{background:var(--pr2);color:var(--pr)}button.dng{background:var(--bd);color:#fff}button.ok{background:var(--ok);color:#fff}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row .fit{flex:none}
+.st{padding:12px;border:1px solid var(--ln);background:var(--card);border-radius:12px;margin-bottom:8px;cursor:pointer}
+.st .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bar{height:8px;background:var(--pr2);border-radius:6px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:currentColor}
+.pts{font-size:26px;font-weight:800}small,.mu{color:var(--mu)}
+.g{color:var(--ok)}.y{color:var(--wa)}.r{color:var(--bd)}
+.mv{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px}.mv:last-child{border:0}
+.mv small{display:block}
+.chip{display:inline-block;background:var(--pr2);color:var(--pr);border-radius:20px;padding:3px 10px;font-size:12px;margin:2px 4px 2px 0;font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--ln);padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+nav button{flex:1;background:none;color:var(--mu);font-size:10px;padding:6px 0;font-weight:600}
+nav button span{display:block;font-size:20px}nav button.on{color:var(--pr)}
+#md{position:fixed;inset:0;background:rgba(10,5,20,.6);display:none;align-items:flex-end;justify-content:center;z-index:9}
+#md .box{background:var(--bg);width:100%;max-width:720px;max-height:90%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.big{font-size:60px;font-weight:900;text-align:center;line-height:1;margin:10px 0}
+.mot{display:flex;justify-content:space-between;width:100%;margin-bottom:6px;text-align:left;background:var(--card);color:var(--tx);border:1px solid var(--ln)}.mot b{color:var(--bd)}
+.empty{text-align:center;color:var(--mu);padding:20px 8px}
+</style></head><body>
+<header><h1>👔 Control de uniforme</h1><p>Cada grupo inicia con 100 puntos y los cuidan entre todos.</p></header>
+<main id="app"></main>
+<div id="md" onclick="if(event.target===this)closeM()"><div class="box" id="mb"></div></div>
+<nav id="nv"></nav>
+<script>
+var K="uniforme_v2",BASE=100,URL0="https://claude.ai/artifact/HptKs1txtfRkNeBLesFqG6";
+var DEF=[["Sin playera o camisa del uniforme",5],["Pantalón o falda incorrectos",5],["Zapatos incorrectos",5],["Sin suéter o chamarra oficial",3],["Sin uniforme de educación física",5],["Uniforme sucio o descuidado",2],["Accesorios no permitidos",2]];
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function load(){try{var r=localStorage.getItem(K);if(r){var d=JSON.parse(r);if(d&&d.groups&&d.motivos)return d}}catch(e){}
+return{groups:[],motivos:DEF.map(function(m){return{id:uid(),name:m[0],pts:m[1]}}),premios:[{id:uid(),name:"Minutos extra de recreo",min:90},{id:uid(),name:"Día sin tarea",min:80}]}}
+var S=load();if(!S.students)S.students=[];var view="inicio",cur=null,armed="",base=URL0;
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function cls(p){return p>=90?"g":p>=70?"y":"r"}
+function gG(id){return S.groups.filter(function(x){return x.id===id})[0]}
+function gM(id){return S.motivos.filter(function(x){return x.id===id})[0]}
+function fdate(t){var d=new Date(t);return d.toLocaleDateString("es",{day:"2-digit",month:"short"})+" "+d.toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"})}
+function logRow(l){return'<div class="mv"><div>'+esc(l.m)+"<small>"+fdate(l.t)+'</small></div><b class="'+(l.d<0?"r":"g")+'">'+(l.d?(l.d>0?"+":"")+l.d:"🎁")+"</b></div>"}
+function renderNav(){var t=[["inicio","🏠","Inicio"],["grupos","👥","Grupos"],["alumnos","🧑‍🎓","Alumnos"],["motivos","🏷️","Motivos"],["premios","🎁","Premios"],["nfc","📳","NFC"],["mas","⚙️","Más"]];
+document.getElementById("nv").innerHTML=t.map(function(x){return'<button class="'+(view===x[0]?"on":"")+'" onclick="go(\''+x[0]+'\')"><span>'+x[1]+"</span>"+x[2]+"</button>"}).join("")}
+function go(v){view=v;armed="";render();window.scrollTo(0,0)}
+function render(){renderNav();var f={inicio:vInicio,grupos:vGrupos,alumnos:vAlumnos,motivos:vMotivos,premios:vPremios,nfc:vNfc,mas:vMas}[view];document.getElementById("app").innerHTML=f()}
+function card(g){return'<div class="st" onclick="openM(\''+g.id+'\')"><div class="top"><b>'+esc(g.name)+'</b><div class="pts '+cls(g.pts)+'">'+g.pts+'</div></div><div class="bar '+cls(g.pts)+'"><i style="width:'+Math.min(100,g.pts)+'%"></i></div></div>'}
+function vInicio(){var n=S.groups.length,sum=0,all=[];S.groups.forEach(function(g){sum+=g.pts;g.log.forEach(function(l){all.push({g:g,l:l})})});
+all.sort(function(a,b){return b.l.t-a.l.t});
+if(!n)return'<div class="empty">Aún no hay grupos.<br><br><button onclick="go(\'grupos\')">Agregar grupos</button></div>';
+var best=S.groups.slice().sort(function(a,b){return b.pts-a.pts})[0];
+return'<div class="grid"><div class="stat"><b>'+n+'</b><span>Grupos</span></div><div class="stat"><b>'+Math.round(sum/n)+'</b><span>Promedio</span></div><div class="stat"><b class="g">'+best.pts+'</b><span>Mejor</span></div></div><h2>Marcador</h2>'+S.groups.slice().sort(function(a,b){return b.pts-a.pts}).map(card).join("")+'<h2>Últimos movimientos</h2><div class="card">'+(all.length?all.slice(0,8).map(function(x){return'<div class="mv"><div>'+esc(x.g.name)+"<small>"+esc(x.l.m)+" · "+fdate(x.l.t)+'</small></div><b class="'+(x.l.d<0?"r":"g")+'">'+(x.l.d?(x.l.d>0?"+":"")+x.l.d:"🎁")+"</b></div>"}).join(""):'<div class="empty">Sin movimientos todavía</div>')+"</div>"}
+function vGrupos(){return'<div class="card"><h2>Ingresar grupos</h2><textarea id="nm" placeholder="Un grupo por línea, ej.&#10;1º A&#10;1º B&#10;2º A"></textarea><button onclick="addG()">Agregar con '+BASE+' puntos</button><p id="msg" class="g"></p></div>'+(S.groups.length?S.groups.map(card).join(""):"")}
+function addG(){var n=document.getElementById("nm").value.split("\n").map(function(x){return x.trim()}).filter(Boolean);if(!n.length)return;n.forEach(function(x){S.groups.push({id:uid(),name:x,pts:BASE,log:[]})});save();render();document.getElementById("msg").textContent="✔ "+n.length+" grupo(s) agregados"}
+function vMotivos(){return'<div class="card"><h2>Motivos de descuento</h2>'+S.motivos.map(function(m){return'<div class="mv"><div>'+esc(m.name)+'</div><div class="row fit"><b class="r">−'+m.pts+'</b><button class="sec fit" onclick="delMot(\''+m.id+'\')">✕</button></div></div>'}).join("")+'</div><div class="card"><h2>Nuevo motivo</h2><input id="mn" placeholder="Descripción"><input id="mp" type="number" min="1" placeholder="Puntos a restar"><button onclick="addMot()">Agregar motivo</button></div>'}
+function addMot(){var n=document.getElementById("mn").value.trim(),p=parseInt(document.getElementById("mp").value,10);if(!n||!(p>0))return;S.motivos.push({id:uid(),name:n,pts:p});save();render()}
+function delMot(id){S.motivos=S.motivos.filter(function(m){return m.id!==id});save();render()}
+function vPremios(){return'<div class="card"><h2>Recompensas</h2><p class="mu" style="margin-top:0;font-size:13px">Un grupo puede recibirlas si conserva al menos los puntos indicados.</p>'+(S.premios.length?S.premios.map(function(p){var q=S.groups.filter(function(g){return g.pts>=p.min});return'<div class="mv"><div><b>'+esc(p.name)+'</b><small>Desde '+p.min+' puntos</small>'+(q.length?q.map(function(g){return'<span class="chip">'+esc(g.name)+"</span>"}).join(""):'<small>Ningún grupo la alcanza ahora</small>')+'</div><button class="sec fit" onclick="delP(\''+p.id+'\')">✕</button></div>'}).join(""):'<div class="empty">Sin recompensas</div>')+'</div><div class="card"><h2>Nueva recompensa</h2><input id="pn" placeholder="Nombre"><input id="pm" type="number" min="1" max="100" placeholder="Puntos mínimos (ej. 90)"><button onclick="addP()">Agregar recompensa</button></div>'}
+function addP(){var n=document.getElementById("pn").value.trim(),m=parseInt(document.getElementById("pm").value,10);if(!n||!(m>0))return;S.premios.push({id:uid(),name:n,min:m});save();render()}
+function delP(id){S.premios=S.premios.filter(function(p){return p.id!==id});save();render()}
+function gS(id){return S.students.filter(function(x){return x.id===id})[0]}
+function gopts(sel){return S.groups.map(function(g){return'<option value="'+g.id+'"'+(g.id===sel?" selected":"")+'>'+esc(g.name)+"</option>"}).join("")}
+function vAlumnos(){if(!S.groups.length)return'<div class="empty">Primero agrega grupos.<br><br><button onclick="go(\'grupos\')">Agregar grupos</button></div>';
+var gid=window.ag&&gG(window.ag)?window.ag:S.groups[0].id;window.ag=gid;
+return'<div class="card"><h2>Registrar alumnos</h2><select onchange="window.ag=this.value">'+gopts(gid)+'</select><textarea id="sn" placeholder="Un alumno por línea"></textarea><button onclick="addS()">Agregar al grupo</button><p id="smsg" class="g"></p></div>'+S.groups.map(function(g){var m=S.students.filter(function(x){return x.gid===g.id}).sort(function(a,b){return a.name.localeCompare(b.name,"es")});
+return"<h2>"+esc(g.name)+" <small>("+m.length+")</small></h2>"+(m.length?m.map(function(x){return'<div class="card"><div class="row"><b>'+esc(x.name)+'</b><select class="fit" style="width:auto;margin:0" onchange="mvS(\''+x.id+'\',this.value)">'+gopts(x.gid)+'</select><button class="sec fit" onclick="arm(\'ds'+x.id+'\',function(){delS(\''+x.id+'\')})">'+(armed==="ds"+x.id?"¿Seguro?":"✕")+"</button></div></div>"}).join(""):'<div class="empty">Sin alumnos</div>')}).join("")}
+function addS(){var n=document.getElementById("sn").value.split("\n").map(function(x){return x.trim()}).filter(Boolean);if(!n.length)return;n.forEach(function(x){S.students.push({id:uid(),name:x,gid:window.ag})});save();render();document.getElementById("smsg").textContent="✔ "+n.length+" alumno(s) agregados"}
+function mvS(id,gid){gS(id).gid=gid;save();render()}
+function delS(id){S.students=S.students.filter(function(x){return x.id!==id});save();render()}
+function vNfc(){if(!S.students.length)return'<div class="empty">Primero registra alumnos en la pestaña Alumnos.</div>';
+return'<div class="card"><h2>Tarjetas NFC por alumno</h2><p class="mu" style="margin-top:0;font-size:13px">Cada alumno tiene su enlace. Al acercar su tarjeta se abre la app, eliges el motivo y se descuenta del grupo. Escribe el enlace en la tarjeta con una app como NFC Tools. Funciona en el mismo teléfono y navegador donde guardas los datos.</p><input value="'+esc(base)+'" oninput="base=this.value.trim()" onchange="render()" placeholder="Enlace de esta app"></div>'+S.groups.map(function(g){var m=S.students.filter(function(x){return x.gid===g.id});if(!m.length)return"";return"<h2>"+esc(g.name)+"</h2>"+m.map(function(x){return'<div style="margin-bottom:8px"><small>'+esc(x.name)+'</small><input readonly onfocus="this.select()" value="'+esc(base.split("#")[0]+"#s-"+x.id)+'" style="margin:2px 0 0"></div>'}).join("")}).join("")}
+function vMas(){return'<div class="card"><h2>Resumen (CSV)</h2><textarea readonly onfocus="this.select()">'+esc("Grupo,Puntos\n"+S.groups.map(function(g){return'"'+g.name.replace(/"/g,'""')+'",'+g.pts}).join("\n"))+'</textarea></div><div class="card"><h2>Respaldo</h2><p class="mu" style="margin-top:0;font-size:13px">Los datos viven solo en este navegador. Copia este texto como respaldo o pega uno para restaurar.</p><textarea id="bk" onfocus="this.select()">'+esc(JSON.stringify(S))+'</textarea><button class="sec" onclick="imp()">Restaurar desde el texto</button><p id="im" class="g"></p></div><div class="card"><h2>Nuevo periodo</h2><button class="dng" onclick="arm(\'rs\',resetAll)">'+(armed==="rs"?"Toca otra vez para confirmar":"Regresar todos los grupos a 100")+"</button></div>"}
+function imp(){try{var d=JSON.parse(document.getElementById("bk").value);if(!d.groups||!d.motivos)throw 0;S=d;if(!S.premios)S.premios=[];if(!S.students)S.students=[];save();document.getElementById("im").textContent="✔ Datos restaurados"}catch(e){var m=document.getElementById("im");m.textContent="Texto de respaldo no válido";m.style.color="var(--bd)"}}
+function arm(k,fn){if(armed===k){armed="";fn()}else{armed=k;if(cur)openM(cur);else render()}}
+function resetAll(){S.groups.forEach(function(g){g.log.push({t:Date.now(),m:"Nuevo periodo: reinicio a "+BASE,d:BASE-g.pts});g.pts=BASE});save();render()}
+function show(h){document.getElementById("mb").innerHTML=h;document.getElementById("md").style.display="flex"}
+function openM(id){cur=id;var g=gG(id);if(!g)return;var q=S.premios.filter(function(p){return g.pts>=p.min});
+show('<div style="text-align:center"><b>'+esc(g.name)+'</b></div><div class="big '+cls(g.pts)+'">'+g.pts+'</div><h2>Restar por…</h2><input id="nt" placeholder="Nota opcional (qué pasó)">'+S.motivos.map(function(m){return'<button class="mot" onclick="ap(\''+id+"','"+m.id+'\')"><span>'+esc(m.name)+"</span><b>−"+m.pts+"</b></button>"}).join("")+'<h2>Ajuste manual</h2><div class="row"><input id="cp" type="number" min="1" placeholder="Puntos"><input id="cn" placeholder="Nota"></div><div class="row"><button class="dng" onclick="man(-1)">Restar</button><button class="ok" onclick="man(1)">Sumar</button></div><h2>Recompensas disponibles</h2>'+(q.length?q.map(function(p){return'<button class="mot" onclick="giv(\''+id+"','"+p.id+'\')"><span>🎁 '+esc(p.name)+"</span><small>Entregar</small></button>"}).join(""):'<div class="empty">Aún no alcanzan ninguna</div>')+'<h2>Historial</h2><div class="card">'+(g.log.length?g.log.slice().reverse().slice(0,10).map(logRow).join(""):'<div class="empty">Sin movimientos</div>')+'</div><div class="row"><button class="sec" onclick="arm(\'rp\',function(){reset1(\''+id+'\')})">'+(armed==="rp"?"Confirmar":"Reiniciar a 100")+'</button><button class="sec" onclick="arm(\'del\',function(){del1(\''+id+'\')})">'+(armed==="del"?"Confirmar":"Eliminar")+'</button><button class="fit" onclick="closeM()">Cerrar</button></div>');}
+function closeM(){cur=null;armed="";document.getElementById("md").style.display="none";render()}
+function chg(id,d,m){var g=gG(id);g.pts=Math.max(0,g.pts+d);g.log.push({t:Date.now(),m:m,d:d});save();openM(id)}
+function ap(id,mid){var m=gM(mid),n=document.getElementById("nt").value.trim();chg(id,-m.pts,m.name+(n?" — "+n:""))}
+function man(sg){var p=parseInt(document.getElementById("cp").value,10);if(!(p>0))return;chg(cur,sg*p,document.getElementById("cn").value.trim()||(sg<0?"Ajuste manual":"Puntos recuperados"))}
+function giv(id,pid){var g=gG(id),p=S.premios.filter(function(x){return x.id===pid})[0];g.log.push({t:Date.now(),m:"Premio entregado: "+p.name,d:0});save();openM(id)}
+function reset1(id){var g=gG(id);g.log.push({t:Date.now(),m:"Reinicio a "+BASE,d:BASE-g.pts});g.pts=BASE;save();openM(id)}
+function del1(id){S.groups=S.groups.filter(function(g){return g.id!==id});S.students=S.students.filter(function(x){return x.gid!==id});save();closeM()}
+function stPanel(sid){var x=gS(sid);if(!x)return;var g=gG(x.gid);if(!g)return;cur=null;
+show('<div style="text-align:center"><b>'+esc(x.name)+"</b><br><small>"+esc(g.name)+'</small></div><div class="big '+cls(g.pts)+'">'+g.pts+'</div><p class="mu" style="text-align:center;margin-top:0">Puntos del grupo</p>'+S.motivos.map(function(m){return'<button class="mot" onclick="apS(\''+x.id+"','"+m.id+'\')"><span>'+esc(m.name)+"</span><b>−"+m.pts+"</b></button>"}).join("")+'<button class="sec" style="width:100%" onclick="closeM()">Cancelar</button>')}
+function apS(sid,mid){var x=gS(sid),m=gM(mid),g=gG(x.gid);g.pts=Math.max(0,g.pts-m.pts);g.log.push({t:Date.now(),m:m.name+" — "+x.name,d:-m.pts});save();
+show('<div style="text-align:center"><b>✔ Descontado</b><br><small>'+esc(x.name)+" · "+esc(m.name)+'</small></div><div class="big '+cls(g.pts)+'">'+g.pts+'</div><p class="mu" style="text-align:center;margin-top:0">'+esc(g.name)+'</p><button style="width:100%" onclick="closeM()">Listo</button>')}
+function hashAct(){var m=/^#s-([a-z0-9]+)$/.exec(location.hash);if(!m)return;try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}stPanel(m[1])}
+window.addEventListener("hashchange",hashAct);
+render();hashAct();
+</script></body></html>
